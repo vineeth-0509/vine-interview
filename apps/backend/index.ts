@@ -24,7 +24,7 @@ app.post("/api/v1/pre-interview", async (req, res) => {
   }
   const githubUrl = data.github;
   const githubUsername = githubUrl.split("/").pop();
-  const filteredUserRepos = await scrapeGithub(githubUsername!)
+  const filteredUserRepos = await scrapeGithub(githubUsername!);
   console.log(filteredUserRepos);
 });
 
