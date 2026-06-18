@@ -4,6 +4,7 @@ import cors from "cors";
 import { scrapeGithub } from "./scrapers/github";
 import { prisma } from "./db";
 import { initSideband } from "./sideband";
+import { calculateResult } from "./result";
 
 const app = express();
 
@@ -23,7 +24,6 @@ app.post("/api/v1/pre-interview", async (req, res) => {
     return res.status(411).json({
       message: "Invalid github profile",
     });
-    return;
   }
   const githubUrl = data.github;
   const githubUsername = githubUrl.split("/").pop();
@@ -52,8 +52,6 @@ app.post("/api/v1/session/:interviewId", async (req, res) => {
   fd.set("sdp", req.body);
   fd.set("session", sessionConfig);
 
-  // console.log("Before openai");
-  // console.log(process.env.OPENAI_API_KEY!);
   try {
     const sdpResponse = await fetch(
       "https://api.openai.com/v1/realtime/calls",
@@ -78,6 +76,63 @@ app.post("/api/v1/session/:interviewId", async (req, res) => {
     console.error("Token generation error:", error);
     res.status(500).json({ error: "Failed to generate token" });
   }
+});
+
+app.post("/api/v1/session/user/response/:interviewId", async (req, res) => {
+  const { message } = req.body;
+  await prisma.message.create({
+    data: {
+      interviewId: req.params.interviewId as string,
+      type: "User",
+      message: message,
+    },
+  });
+  res.json({ message: "Message Saved" });
+});
+
+app.get("/api/v1/result/:interviewId", async (req, res) => {
+  const interview = await prisma.interview.findFirst({
+    where: {
+      id: req.params.interviewId,
+    },
+    include: {
+      conversations: true,
+    },
+  });
+
+  if (!interview) {
+    res.status(411).json({
+      message: "Interview not found",
+    });
+    return;
+  }
+
+   res.json({
+    transcript: interview?.conversations.map((c) => ({
+      score: interview?.score,
+      feedback: interview?.feedback,
+      type: c.type,
+      content: c.message,
+      createdAt: c.createdAt,
+    })),
+    status: interview.status
+  });
+
+  if (interview.status != "Done") {
+    const result = await calculateResult(interview.conversations);
+    await prisma.interview.update({
+    where: {
+      id: req.params.interviewId,
+    },
+    data: {
+      status: "Done",
+      feeback: result.feedback,
+      score: result.score
+    },
+  });
+  }
+  
+ 
 });
 
 app.listen(3001, () => {

@@ -11,6 +11,4 @@ export async function scrapeGithub(username: string){
         fullName: x.full_name,
         starCount: x.stargazers_count
     }))
-
-
 }

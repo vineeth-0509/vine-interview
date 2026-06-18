@@ -13,11 +13,12 @@ datasource db {
 }
 
 model Interview {
-  id            String          @id @default(uuid())
+  id             String          @id @default(uuid())
   githubMetadata Json
-  status        InterviewStatus
-  score         Int             @default(0)
-  conversations Message[]
+  status         InterviewStatus
+  score          Int             @default(0)
+  conversations  Message[]
+  feedback       String?
 }
 
 model Message {
@@ -26,11 +27,12 @@ model Message {
   type        MessageType
   interviewId String
   interview   Interview   @relation(fields: [interviewId], references: [id])
+  createdAt   DateTime    @default(now())
 }
 
 enum MessageType {
   User
-  Assisatant
+  Assistant
 }
 
 enum InterviewStatus {
