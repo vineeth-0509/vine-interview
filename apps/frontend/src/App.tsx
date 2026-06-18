@@ -5,17 +5,20 @@ import {useState} from "react";
 import Interview from "./components/Interview";
 import Result from "./components/Result";
 import { Toaster } from "sonner";
+import {BrowserRouter, Router, Route, Routes} from "react-router";
 
 export function App() {
   const [page, setPage] = useState<"form"|"interview"| "result">("form");
 
   return (
-    <div>
-      {page == "form" && <Form/>}
-      {page == "interview" && <Interview/>}
-      {page == "result" && <Result/>}
-      <Toaster position="bottom-left"/>
-    </div>
+    <BrowserRouter>
+    <Routes>
+      <Route path='/' element={<Form/>}/>
+      <Route path='/interview/:InterviewId' element={<Interview/>}/>
+      <Route path='/result/:InterviewId' element={<Result/>}/>
+    </Routes>
+    <Toaster position="bottom-left"/>
+    </BrowserRouter>
     
   );
 }
